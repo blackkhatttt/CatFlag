@@ -1,4 +1,4 @@
-package com.fastflag.client
+package com.catflag.client
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
