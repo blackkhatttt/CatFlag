@@ -184,9 +184,7 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
                 }
             }
 
-            TextButton(onClick = { /* Source is opened from the project documentation. */ }) {
-                Text("Fuente: Roblox Developer Forum", color = CatAccent)
-            }
+            Text("Fuente oficial: Roblox Developer Forum", color = CatAccent, style = MaterialTheme.typography.labelSmall)
         } else {
             Row(
                 modifier = Modifier.fillMaxWidth(),
