@@ -24,7 +24,7 @@ jobs:
         run: gradle :shared:test
 
   windows-build:
-    name: Windows desktop build
+    name: Windows desktop EXE
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
@@ -32,11 +32,35 @@ jobs:
         with:
           distribution: temurin
           java-version: 21
+      - name: Install WiX Toolset
+        shell: pwsh
+        run: choco install wixtoolset --no-progress -y
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: 8.13
-      - name: Build Windows app
-        run: gradle :windowsApp:build
+      - name: Build Windows application distribution
+        run: gradle :windowsApp:installDist
+      - name: Package Windows installer
+        shell: pwsh
+        run: |
+          $inputDir = "windowsApp/build/install/windowsApp/lib"
+          $outputDir = "windowsApp/build/installer"
+          New-Item -ItemType Directory -Force -Path $outputDir | Out-Null
+          $mainJar = Get-ChildItem $inputDir -Filter "windowsApp-*.jar" | Select-Object -First 1
+          if ($null -eq $mainJar) {
+            throw "No se encontró el JAR principal de Windows en $inputDir"
+          }
+          jpackage --type exe --name CatFlag --app-version 0.1.1 --input $inputDir --dest $outputDir --main-jar $mainJar.Name --main-class com.catflag.windows.MainKt --class-path "*" --win-menu --win-shortcut
+          if ($LASTEXITCODE -ne 0) {
+            throw "jpackage terminó con código $LASTEXITCODE"
+          }
+      - name: Upload Windows installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: CatFlag-0.1.1-Windows-Installer
+          path: windowsApp/build/installer/*.exe
+          if-no-files-found: error
+          retention-days: 14
 
   android-build:
     name: Android debug APK
