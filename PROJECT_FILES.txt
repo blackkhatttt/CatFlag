@@ -1,0 +1,40 @@
+CatFlag 0.1.0 starter repository file index
+
+Root:
+- README.md
+- settings.gradle.kts
+- build.gradle.kts
+- gradle.properties
+- .gitignore
+
+Gradle:
+- gradle/libs.versions.toml
+- gradle/wrapper/gradle-wrapper.properties
+
+Android:
+- androidApp/build.gradle.kts
+- androidApp/src/main/AndroidManifest.xml
+- androidApp/src/main/kotlin/com/fastflag/client/MainActivity.kt
+
+Shared:
+- shared/build.gradle.kts
+- shared/src/main/kotlin/com/fastflag/shared/fflags/FFlagsManager.kt
+- shared/src/main/kotlin/com/fastflag/shared/fflags/FlagValidator.kt
+- shared/src/main/kotlin/com/fastflag/shared/models/FlagEntry.kt
+- shared/src/main/kotlin/com/fastflag/shared/models/FlagProfile.kt
+- shared/src/main/kotlin/com/fastflag/shared/profiles/ProfileManager.kt
+- shared/src/main/kotlin/com/fastflag/shared/storage/JsonManager.kt
+- shared/src/main/kotlin/com/fastflag/shared/validation/CompatibilityStatus.kt
+- shared/src/test/kotlin/com/fastflag/shared/fflags/FlagValidatorTest.kt
+
+Windows:
+- windowsApp/build.gradle.kts
+- windowsApp/src/main/java/com/fastflag/windows/DesktopServices.java
+- windowsApp/src/main/kotlin/com/fastflag/windows/Main.kt
+
+Documentation:
+- docs/ARCHITECTURE.md
+- docs/BUILDING.md
+- docs/FFLAGS.md
+
+Note: Gradle wrapper scripts and wrapper JAR must be generated locally with Gradle 8.13.
