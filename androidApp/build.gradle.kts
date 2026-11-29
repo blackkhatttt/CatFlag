@@ -5,11 +5,11 @@ plugins {
 }
 
 android {
-    namespace = "com.fastflag.client"
+    namespace = "com.catflag.client"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.fastflag.client"
+        applicationId = "com.catflag.client"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
