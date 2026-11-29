@@ -50,7 +50,7 @@ jobs:
           if ($null -eq $mainJar) {
             throw "No se encontró el JAR principal de Windows en $inputDir"
           }
-          jpackage --type exe --name CatFlag --app-version 0.1.1 --input $inputDir --dest $outputDir --main-jar $mainJar.Name --main-class com.catflag.windows.MainKt --class-path "*" --win-menu --win-shortcut
+          jpackage --type exe --name CatFlag --app-version 0.1.1 --input $inputDir --dest $outputDir --main-jar $mainJar.Name --main-class com.catflag.windows.MainKt --win-menu --win-shortcut
           if ($LASTEXITCODE -ne 0) {
             throw "jpackage terminó con código $LASTEXITCODE"
           }
