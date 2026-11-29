@@ -55,3 +55,10 @@ jobs:
           gradle-version: 8.13
       - name: Build debug APK
         run: gradle :androidApp:assembleDebug
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: CatFlag-0.1.0-debug
+          path: androidApp/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+          retention-days: 14
