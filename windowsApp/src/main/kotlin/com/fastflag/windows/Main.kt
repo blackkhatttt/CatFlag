@@ -1,4 +1,4 @@
-package com.fastflag.windows
+package com.catflag.windows
 
 import javafx.application.Application
 import javafx.geometry.Insets
