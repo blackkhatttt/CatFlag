@@ -9,6 +9,8 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -342,7 +344,7 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
     }
 
     Column(
-        modifier = modifier.fillMaxSize().padding(16.dp),
+        modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("EDITOR DE FFLAGS", color = CatAccent, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
@@ -398,11 +400,8 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
             if (visibleAllowedFlags.isEmpty()) {
                 Text("No se encontraron flags.", color = Color.LightGray)
             } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    items(visibleAllowedFlags, key = { it.name }) { allowed ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    visibleAllowedFlags.forEach { allowed ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(containerColor = CatSurface),
@@ -462,8 +461,8 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
             } else if (visibleFlags.isEmpty()) {
                 Text("No se encontraron coincidencias.", color = Color.LightGray)
             } else {
-                LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    items(visibleFlags, key = { it.name.lowercase() }) { flag ->
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    visibleFlags.forEach { flag ->
                         FlagRow(
                             flag = flag,
                             advanced = advanced,
