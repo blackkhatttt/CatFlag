@@ -38,7 +38,7 @@ https://devforum.roblox.com/t/allowlist-for-local-client-configuration-via-fast-
 
 The catalog intentionally does not prescribe values. Roblox may change the allowlist at any time, and a name in this snapshot is not a guarantee that it remains accepted by every client version. Review the official source before relying on a flag.
 
-CatFlag only edits user-provided configuration data. It does not modify Roblox memory, executables, security controls or bypass platform protections.
+CatFlag's shared configuration core validates every exported/imported flag against its bundled allowlist snapshot and checks each value's declared type. It can serialize valid selections to Roblox-style JSON and reject unknown names on import. Platform-specific direct application, user-approved file access and backup/restore are separate steps and must never claim success without verifying the write. CatFlag does not modify Roblox memory, executables, security controls or bypass platform protections.
 
 ## Build
 The Gradle wrapper scripts and wrapper JAR are intentionally not bundled in this starter archive.
