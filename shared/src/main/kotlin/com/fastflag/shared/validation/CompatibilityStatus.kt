@@ -1,4 +1,4 @@
-package com.fastflag.shared.validation
+package com.catflag.shared.validation
 
 import kotlinx.serialization.Serializable
 
