@@ -1,7 +1,7 @@
-package com.fastflag.shared.profiles
+package com.catflag.shared.profiles
 
-import com.fastflag.shared.models.FlagProfile
-import com.fastflag.shared.storage.JsonManager
+import com.catflag.shared.models.FlagProfile
+import com.catflag.shared.storage.JsonManager
 
 class ProfileManager {
     private val profiles = linkedMapOf<String, FlagProfile>()
