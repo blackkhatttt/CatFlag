@@ -1,4 +1,4 @@
-package com.fastflag.shared.models
+package com.catflag.shared.models
 
 import kotlinx.serialization.Serializable
 
