@@ -32,6 +32,9 @@ object WindowsFastFlagApplier {
         }
 
         val directory = clientSettingsDirectory.toRealPath()
+        require(directory.fileName?.toString().equals("ClientSettings", ignoreCase = true)) {
+            "Selecciona específicamente la carpeta ClientSettings de Roblox."
+        }
         val target = directory.resolve("ClientAppSettings.json")
         val backup = if (Files.exists(target)) {
             val backupPath = directory.resolve("ClientAppSettings.json.backup-${stamp.format(Instant.now())}")
@@ -67,6 +70,9 @@ object WindowsFastFlagApplier {
         require(Files.isDirectory(clientSettingsDirectory)) { "La carpeta ClientSettings no existe." }
 
         val directory = clientSettingsDirectory.toRealPath()
+        require(directory.fileName?.toString().equals("ClientSettings", ignoreCase = true)) {
+            "Selecciona específicamente la carpeta ClientSettings de Roblox."
+        }
         val target = directory.resolve("ClientAppSettings.json")
         val temporary = Files.createTempFile(directory, "catflag-restore-", ".tmp")
         try {
