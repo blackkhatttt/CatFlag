@@ -1,5 +1,6 @@
 package com.catflag.client
 
+import android.content.pm.PackageManager
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -19,20 +20,131 @@ import com.catflag.shared.fflags.FFlagsManager
 import com.catflag.shared.fflags.RobloxAllowlist
 import com.catflag.shared.models.FlagEntry
 import com.catflag.shared.models.FlagType
+import rikka.shizuku.Shizuku
 
 private val CatBackground = Color(0xFF0B1120)
 private val CatSurface = Color(0xFF172338)
 private val CatAccent = Color(0xFF38BDF8)
+private const val SHIZUKU_PERMISSION_REQUEST = 4102
+
+private data class ShizukuUiState(
+    val serviceRunning: Boolean = false,
+    val permissionGranted: Boolean = false,
+    val uid: Int? = null,
+    val message: String = "Comprobando Shizuku..."
+)
 
 class MainActivity : ComponentActivity() {
+
+    private var shizukuState by mutableStateOf(ShizukuUiState())
+
+    private val binderReceivedListener = Shizuku.OnBinderReceivedListener {
+        refreshShizukuState()
+    }
+    private val binderDeadListener = Shizuku.OnBinderDeadListener {
+        refreshShizukuState()
+    }
+    private val permissionResultListener =
+        Shizuku.OnRequestPermissionResultListener { requestCode, grantResult ->
+            if (requestCode == SHIZUKU_PERMISSION_REQUEST) {
+                refreshShizukuState()
+                if (grantResult == PackageManager.PERMISSION_GRANTED) {
+                    shizukuState = shizukuState.copy(message = "Autorización concedida.")
+                } else {
+                    shizukuState = shizukuState.copy(message = "Autorización denegada.")
+                }
+            }
+        }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        setContent { CatFlagApp() }
+        Shizuku.addBinderReceivedListener(binderReceivedListener)
+        Shizuku.addBinderDeadListener(binderDeadListener)
+        Shizuku.addRequestPermissionResultListener(permissionResultListener)
+        refreshShizukuState()
+        setContent { CatFlagApp(shizukuState, ::refreshShizukuState, ::requestShizukuPermission) }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        refreshShizukuState()
+    }
+
+    override fun onDestroy() {
+        Shizuku.removeBinderReceivedListener(binderReceivedListener)
+        Shizuku.removeBinderDeadListener(binderDeadListener)
+        Shizuku.removeRequestPermissionResultListener(permissionResultListener)
+        super.onDestroy()
+    }
+
+    private fun refreshShizukuState() {
+        val running = try {
+            Shizuku.pingBinder()
+        } catch (_: Exception) {
+            false
+        }
+
+        if (!running) {
+            shizukuState = ShizukuUiState(
+                message = "Servicio no detectado. Inicia Shizuku y vuelve a comprobar."
+            )
+            return
+        }
+
+        try {
+            val granted = Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED
+            val uid = Shizuku.getUid()
+            shizukuState = ShizukuUiState(
+                serviceRunning = true,
+                permissionGranted = granted,
+                uid = uid,
+                message = if (granted) "Shizuku está conectado y autorizado."
+                else "Shizuku está conectado; falta conceder autorización a CatFlag."
+            )
+        } catch (_: Exception) {
+            shizukuState = ShizukuUiState(
+                serviceRunning = true,
+                message = "Shizuku respondió, pero no se pudo consultar el permiso."
+            )
+        }
+    }
+
+    private fun requestShizukuPermission() {
+        if (!Shizuku.pingBinder()) {
+            shizukuState = shizukuState.copy(
+                message = "Primero inicia el servicio de Shizuku."
+            )
+            return
+        }
+
+        try {
+            if (Shizuku.isPreV11()) {
+                shizukuState = shizukuState.copy(
+                    message = "Esta versión del servicio Shizuku no es compatible. Actualízala."
+                )
+                return
+            }
+
+            if (Shizuku.checkSelfPermission() == PackageManager.PERMISSION_GRANTED) {
+                refreshShizukuState()
+                return
+            }
+
+            Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST)
+        } catch (error: Exception) {
+            shizukuState = shizukuState.copy(
+                message = "No se pudo solicitar autorización: ${error.message ?: "error desconocido"}"
+            )
+        }
     }
 }
 
 @Composable
-private fun CatFlagApp() {
+private fun CatFlagApp(
+    shizukuState: ShizukuUiState,
+    onRefreshShizuku: () -> Unit,
+    onRequestShizukuPermission: () -> Unit
+) {
     var selected by remember { mutableStateOf("Inicio") }
     val pages = listOf("Inicio", "FFlags", "Perfiles", "Rendimiento", "Ajustes")
 
@@ -60,7 +172,12 @@ private fun CatFlagApp() {
         ) { padding ->
             when (selected) {
                 "FFlags" -> FlagEditorScreen(Modifier.padding(padding))
-                "Rendimiento" -> DevicePerformanceScreen(Modifier.padding(padding))
+                "Rendimiento" -> ShizukuScreen(
+                    state = shizukuState,
+                    onRefresh = onRefreshShizuku,
+                    onRequestPermission = onRequestShizukuPermission,
+                    modifier = Modifier.padding(padding)
+                )
                 else -> Column(
                     modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -71,12 +188,93 @@ private fun CatFlagApp() {
                         when (selected) {
                             "Inicio" -> "CatFlag Android Optimizer 0.2.0 — diagnóstico del dispositivo y herramientas Roblox."
                             "Perfiles" -> "Los perfiles estarán disponibles en una próxima actualización."
-                            "Rendimiento" -> "Diagnóstico local del dispositivo disponible."
                             else -> "Configuración de CatFlag."
                         },
                         color = Color.LightGray
                     )
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ShizukuScreen(
+    state: ShizukuUiState,
+    onRefresh: () -> Unit,
+    onRequestPermission: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier.fillMaxSize().padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp)
+    ) {
+        Text("ANDROID OPTIMIZER", color = CatAccent, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Conexión con Shizuku", color = Color.White, style = MaterialTheme.typography.headlineSmall)
+
+        Card(
+            modifier = Modifier.fillMaxWidth(),
+            colors = CardDefaults.cardColors(containerColor = CatSurface),
+            shape = RoundedCornerShape(16.dp)
+        ) {
+            Column(
+                modifier = Modifier.fillMaxWidth().padding(16.dp),
+                verticalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text("Estado del servicio", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Spacer(Modifier.weight(1f))
+                    Surface(
+                        color = if (state.serviceRunning) Color(0xFF14532D) else Color(0xFF7F1D1D),
+                        shape = RoundedCornerShape(50)
+                    ) {
+                        Text(
+                            if (state.serviceRunning) "ACTIVO" else "INACTIVO",
+                            color = Color.White,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
+                }
+                Text(state.message, color = Color.LightGray)
+                if (state.serviceRunning) {
+                    Text(
+                        "Permiso de CatFlag: ${if (state.permissionGranted) "concedido" else "pendiente"}",
+                        color = if (state.permissionGranted) Color(0xFF86EFAC) else Color(0xFFFCD34D)
+                    )
+                    state.uid?.let {
+                        Text(
+                            "Identidad del servicio: ${if (it == 0) "Root (UID 0)" else if (it == 2000) "ADB / Shell (UID 2000)" else "UID $it"}",
+                            color = Color.LightGray,
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
+                }
+                Button(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
+                    Text("Comprobar conexión")
+                }
+                Button(
+                    onClick = onRequestPermission,
+                    enabled = state.serviceRunning && !state.permissionGranted,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(if (state.permissionGranted) "CatFlag ya está autorizado" else "Solicitar autorización")
+                }
+            }
+        }
+
+        Card(colors = CardDefaults.cardColors(containerColor = CatSurface)) {
+            Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("¿Para qué usará CatFlag Shizuku?", color = Color.White, fontWeight = FontWeight.Bold)
+                Text(
+                    "La integración inicial detecta el servicio y gestiona el permiso. Las operaciones avanzadas se añadirán después, una por una, indicando qué cambian y comprobando sus permisos.",
+                    color = Color.LightGray
+                )
+                Text(
+                    "Shizuku no concede acceso root automáticamente. Los permisos disponibles dependen de si se inició mediante ADB o root y de la versión de Android.",
+                    color = Color.LightGray,
+                    style = MaterialTheme.typography.bodySmall
+                )
             }
         }
     }
@@ -191,16 +389,8 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(
-                    selected = !advanced,
-                    onClick = { advanced = false },
-                    label = { Text("Sencillo") }
-                )
-                FilterChip(
-                    selected = advanced,
-                    onClick = { advanced = true },
-                    label = { Text("Avanzado") }
-                )
+                FilterChip(selected = !advanced, onClick = { advanced = false }, label = { Text("Sencillo") })
+                FilterChip(selected = advanced, onClick = { advanced = true }, label = { Text("Avanzado") })
                 Spacer(Modifier.weight(1f))
                 Text("${flags.size} flags", color = Color.LightGray, modifier = Modifier.align(Alignment.CenterVertically))
             }
@@ -219,43 +409,27 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
             } else if (visibleFlags.isEmpty()) {
                 Text("No se encontraron coincidencias.", color = Color.LightGray)
             } else {
-                LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
+                LazyColumn(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(visibleFlags, key = { it.name.lowercase() }) { flag ->
                         FlagRow(
                             flag = flag,
                             advanced = advanced,
-                            onClick = {
-                                editing = flag
-                                showEditor = true
-                                validationError = ""
-                            },
+                            onClick = { editing = flag; showEditor = true; validationError = "" },
                             onBooleanChange = { enabled ->
                                 val errors = manager.upsert(flag.copy(value = enabled.toString()))
                                 validationError = errors.joinToString()
                                 refresh()
                             },
-                            onDelete = {
-                                manager.remove(flag.name)
-                                refresh()
-                            }
+                            onDelete = { manager.remove(flag.name); refresh() }
                         )
                     }
                 }
             }
 
             Button(
-                onClick = {
-                    editing = null
-                    showEditor = true
-                    validationError = ""
-                },
+                onClick = { editing = null; showEditor = true; validationError = "" },
                 modifier = Modifier.fillMaxWidth()
-            ) {
-                Text("＋  Añadir FFlag")
-            }
+            ) { Text("＋  Añadir FFlag") }
         }
     }
 
@@ -308,10 +482,7 @@ private fun FlagRow(
                 }
             }
             if (!advanced && flag.type == FlagType.BOOLEAN) {
-                Switch(
-                    checked = flag.value.equals("true", ignoreCase = true),
-                    onCheckedChange = onBooleanChange
-                )
+                Switch(checked = flag.value.equals("true", ignoreCase = true), onCheckedChange = onBooleanChange)
             } else {
                 TextButton(onClick = onClick) { Text("Editar") }
             }
@@ -343,9 +514,7 @@ private fun FlagEditDialog(
                 OutlinedTextField(value, { value = it }, label = { Text("Valor") }, singleLine = true)
                 OutlinedTextField(category, { category = it }, label = { Text("Categoría") }, singleLine = true)
                 Box {
-                    OutlinedButton(onClick = { typeMenu = true }) {
-                        Text("Tipo: ${type.name}")
-                    }
+                    OutlinedButton(onClick = { typeMenu = true }) { Text("Tipo: ${type.name}") }
                     DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
                         FlagType.values().forEach { option ->
                             DropdownMenuItem(
@@ -363,8 +532,6 @@ private fun FlagEditDialog(
                 onSave(FlagEntry(name.trim(), value, type, category.trim().ifBlank { "General" }))
             }) { Text("Guardar") }
         },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancelar") }
-        }
+        dismissButton = { TextButton(onClick = onDismiss) { Text("Cancelar") } }
     )
 }
