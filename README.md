@@ -40,6 +40,13 @@ The catalog intentionally does not prescribe values. Roblox may change the allow
 
 CatFlag's shared configuration core validates every exported/imported flag against its bundled allowlist snapshot and checks each value's declared type. It can serialize valid selections to Roblox-style JSON and reject unknown names on import. Platform-specific direct application, user-approved file access and backup/restore are separate steps and must never claim success without verifying the write. CatFlag does not modify Roblox memory, executables, security controls or bypass platform protections.
 
+## FastFlag application
+
+- The shared module validates selected flags against the bundled Roblox allowlist and validates each value before JSON export.
+- Windows includes direct file application to a `ClientSettings` folder explicitly selected by the user. If a configuration already exists, CatFlag creates a timestamped backup before replacing it. A restore control is available in the Windows editor.
+- Android includes JSON import/export through Android's Storage Access Framework. Standard Android app sandboxing does not let CatFlag silently write into Roblox's private app data. Shizuku is currently only connected for service/permission detection; it does not yet perform privileged file operations.
+- Export/import does not guarantee that Roblox will accept every value or that performance will improve. Restart Roblox and verify behavior. The bundled allowlist is a dated snapshot and must be checked against Roblox's current publication.
+
 ## Build
 The Gradle wrapper scripts and wrapper JAR are intentionally not bundled in this starter archive.
 If Gradle is installed, run once from the project root:
