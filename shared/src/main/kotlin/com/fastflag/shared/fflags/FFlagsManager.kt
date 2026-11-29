@@ -1,6 +1,6 @@
-package com.fastflag.shared.fflags
+package com.catflag.shared.fflags
 
-import com.fastflag.shared.models.FlagEntry
+import com.catflag.shared.models.FlagEntry
 
 class FFlagsManager(initialFlags: List<FlagEntry> = emptyList()) {
     private val entries = initialFlags.toMutableList()
