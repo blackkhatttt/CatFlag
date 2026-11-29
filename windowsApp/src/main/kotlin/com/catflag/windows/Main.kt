@@ -43,7 +43,7 @@ class Main : Application() {
 
         val heading = Label("Dashboard")
         heading.style = "-fx-font-size: 25px; -fx-text-fill: white;"
-        val status = Label("CatFlag 0.2.0\n\nShared Kotlin core connected.\nCPU: --\nRAM: --")
+        val status = Label("CatFlag 0.1.1\n\nShared Kotlin core connected.\nCPU: --\nRAM: --")
         status.textFill = Color.LIGHTGRAY
         status.isWrapText = true
 
@@ -93,7 +93,7 @@ class Main : Application() {
                     content.children.add(status)
                 }
                 else -> {
-                    status.text = "CatFlag 0.2.0\n\nShared Kotlin core connected.\nCPU: --\nRAM: --"
+                    status.text = "CatFlag 0.1.1\n\nShared Kotlin core connected.\nCPU: --\nRAM: --"
                     content.children.add(status)
                 }
             }
@@ -107,7 +107,7 @@ class Main : Application() {
         val root = BorderPane()
         root.left = sidebar
         root.center = content
-        stage.title = "CatFlag 0.2.0"
+        stage.title = "CatFlag 0.1.1"
         stage.scene = Scene(root, 1050.0, 720.0, Color.web("#0B1120"))
         stage.minWidth = 800.0
         stage.minHeight = 560.0
