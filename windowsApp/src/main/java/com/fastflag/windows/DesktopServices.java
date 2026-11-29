@@ -1,4 +1,4 @@
-package com.fastflag.windows;
+package com.catflag.windows;
 
 /** Desktop-only system information bridge. */
 public final class DesktopServices {
