@@ -1,6 +1,6 @@
-package com.fastflag.shared.storage
+package com.catflag.shared.storage
 
-import com.fastflag.shared.models.FlagProfile
+import com.catflag.shared.models.FlagProfile
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
