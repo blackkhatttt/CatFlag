@@ -288,6 +288,19 @@ private fun ShizukuScreen(
 @Composable
 private fun FlagEditorScreen(modifier: Modifier = Modifier) {
     val manager = remember { FFlagsManager() }
+    val flags = remember { mutableStateListOf<FlagEntry>() }
+    var query by remember { mutableStateOf("") }
+    var advanced by remember { mutableStateOf(false) }
+    var showAllowlist by remember { mutableStateOf(false) }
+    var editing by remember { mutableStateOf<FlagEntry?>(null) }
+    var showEditor by remember { mutableStateOf(false) }
+    var validationError by remember { mutableStateOf("") }
+
+    fun refresh() {
+        flags.clear()
+        flags.addAll(manager.all())
+    }
+
     val context = LocalContext.current
     var transferMessage by remember { mutableStateOf("") }
 
@@ -321,19 +334,6 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
             }.getOrElse { "No se pudo importar: ${it.message ?: "error desconocido"}" }
         }
     }
-    val flags = remember { mutableStateListOf<FlagEntry>() }
-    var query by remember { mutableStateOf("") }
-    var advanced by remember { mutableStateOf(false) }
-    var showAllowlist by remember { mutableStateOf(false) }
-    var editing by remember { mutableStateOf<FlagEntry?>(null) }
-    var showEditor by remember { mutableStateOf(false) }
-    var validationError by remember { mutableStateOf("") }
-
-    fun refresh() {
-        flags.clear()
-        flags.addAll(manager.all())
-    }
-
     val visibleFlags = manager.search(query)
     val visibleAllowedFlags = RobloxAllowlist.entries.filter {
         query.isBlank() ||
