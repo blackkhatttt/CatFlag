@@ -1,11 +1,12 @@
 # CatFlag
 
-CatFlag 0.1.1 is a cross-platform game-configuration utility with:
+CatFlag 0.2.0 is a cross-platform game-configuration utility with:
 - Android UI: Jetpack Compose
 - Windows UI: JavaFX
 - Shared application logic: Kotlin/JVM
 - Configuration format: JSON
-- Roblox FFlag catalog: snapshot of names published in Roblox's official local Fast Flag allowlist announcement
+- Roblox FFlag catalog: dated snapshot of names published in Roblox's official local Fast Flag allowlist announcement
+- Android advanced integration: Shizuku API 13.1.5
 
 ## Requirements
 - JDK 21
@@ -14,8 +15,21 @@ CatFlag 0.1.1 is a cross-platform game-configuration utility with:
 
 ## Modules
 - `shared`: models, FFlag validation, search, JSON serialization, profile logic and Roblox allowlist catalog.
-- `androidApp`: Android application.
+- `androidApp`: Android application, Shizuku connection and permission status.
 - `windowsApp`: Windows desktop application.
+
+## Shizuku on Android
+CatFlag integrates the official Shizuku API and provider. The Android Optimizer screen can:
+- Detect whether the Shizuku binder/service is available.
+- Check whether CatFlag has Shizuku permission.
+- Request permission through Shizuku's own permission dialog.
+- Display the service UID (ADB/Shell or root).
+
+This first integration milestone only connects to Shizuku and checks authorization. It does not yet execute privileged optimization commands. Future operations will be added individually, with clear explanations and permission checks.
+
+Shizuku does not automatically grant root. The available operations depend on whether its service runs with ADB/Shell or root identity, Android version, and device restrictions. On non-rooted devices, Shizuku must be started again after reboot. See the official documentation:
+- https://github.com/RikkaApps/Shizuku-API
+- https://shizuku.rikka.app/
 
 ## Roblox allowlist
 CatFlag includes a dated snapshot of the flags named in Roblox's official announcement:
@@ -41,9 +55,10 @@ Then:
 ./gradlew :androidApp:assembleDebug
 ```
 
-On Windows PowerShell use `.\gradlew.bat` instead of `./gradlew`.
+On Windows PowerShell use `.gradlew.bat` instead of `./gradlew`.
 
 ## Current limitations
+- Shizuku integration currently detects service state and handles CatFlag authorization; privileged optimization actions are not implemented yet.
 - Android FFlags and allowlist selections are currently held in memory and are lost when the app closes.
 - Profiles and persistent storage are still planned.
 - CPU/RAM fields are placeholders until platform-specific metric providers are implemented.
