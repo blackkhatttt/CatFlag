@@ -3,7 +3,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
-group = "com.fastflag.client"
+group = "com.catflag.shared"
 version = "0.1.0"
 
 kotlin {
