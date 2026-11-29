@@ -1,8 +1,11 @@
 package com.catflag.client
 
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.compose.setContent
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -16,7 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.platform.LocalContext
 import com.catflag.shared.fflags.FFlagsManager
+import com.catflag.shared.fflags.FastFlagConfiguration
 import com.catflag.shared.fflags.RobloxAllowlist
 import com.catflag.shared.models.FlagEntry
 import com.catflag.shared.models.FlagType
@@ -283,6 +288,39 @@ private fun ShizukuScreen(
 @Composable
 private fun FlagEditorScreen(modifier: Modifier = Modifier) {
     val manager = remember { FFlagsManager() }
+    val context = LocalContext.current
+    var transferMessage by remember { mutableStateOf("") }
+
+    val exportLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.CreateDocument("application/json")
+    ) { uri: Uri? ->
+        if (uri != null) {
+            transferMessage = runCatching {
+                val json = FastFlagConfiguration.exportJson(manager.all())
+                context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(json) }
+                    ?: error("No se pudo abrir el archivo de destino.")
+                "Configuración exportada correctamente."
+            }.getOrElse { "No se pudo exportar: ${it.message ?: "error desconocido"}" }
+        }
+    }
+
+    val importLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) {
+            transferMessage = runCatching {
+                val content = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
+                    ?: error("No se pudo leer el archivo.")
+                val imported = FastFlagConfiguration.importJson(content)
+                imported.forEach { flag ->
+                    val errors = manager.upsert(flag)
+                    require(errors.isEmpty()) { errors.joinToString("; ") }
+                }
+                refresh()
+                "Se importaron ${imported.size} FastFlags permitidas."
+            }.getOrElse { "No se pudo importar: ${it.message ?: "error desconocido"}" }
+        }
+    }
     val flags = remember { mutableStateListOf<FlagEntry>() }
     var query by remember { mutableStateOf("") }
     var advanced by remember { mutableStateOf(false) }
@@ -321,6 +359,21 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
                 onClick = { showAllowlist = true; query = ""; validationError = "" },
                 label = { Text("Roblox Allowlist") }
             )
+        }
+
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(
+                onClick = { exportLauncher.launch("ClientAppSettings.json") },
+                enabled = flags.isNotEmpty(),
+                modifier = Modifier.weight(1f)
+            ) { Text("Exportar JSON") }
+            OutlinedButton(
+                onClick = { importLauncher.launch(arrayOf("application/json", "text/json", "text/plain")) },
+                modifier = Modifier.weight(1f)
+            ) { Text("Importar JSON") }
+        }
+        if (transferMessage.isNotBlank()) {
+            Text(transferMessage, color = if (transferMessage.startsWith("No se pudo")) MaterialTheme.colorScheme.error else Color(0xFF86EFAC), style = MaterialTheme.typography.bodySmall)
         }
 
         OutlinedTextField(
