@@ -4,7 +4,7 @@ plugins {
     application
 }
 
-group = "com.fastflag.client"
+group = "com.catflag.windows"
 version = "0.1.0"
 
 kotlin {
@@ -20,7 +20,7 @@ javafx {
 }
 
 application {
-    mainClass.set("com.fastflag.windows.MainKt")
+    mainClass.set("com.catflag.windows.MainKt")
 }
 
 dependencies {
