@@ -1,7 +1,7 @@
-package com.fastflag.shared.fflags
+package com.catflag.shared.fflags
 
-import com.fastflag.shared.models.FlagEntry
-import com.fastflag.shared.models.FlagType
+import com.catflag.shared.models.FlagEntry
+import com.catflag.shared.models.FlagType
 
 object FlagValidator {
     fun validate(flag: FlagEntry): List<String> {
