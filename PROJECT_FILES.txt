@@ -1,4 +1,4 @@
-CatFlag 0.1.0 starter repository file index
+CatFlag 0.1.0 repository file index
 
 Root:
 - README.md
@@ -14,27 +14,33 @@ Gradle:
 Android:
 - androidApp/build.gradle.kts
 - androidApp/src/main/AndroidManifest.xml
-- androidApp/src/main/kotlin/com/fastflag/client/MainActivity.kt
+- androidApp/src/main/kotlin/com/catflag/client/MainActivity.kt
+- androidApp/src/main/res/drawable/ic_catflag_foreground.xml
+- androidApp/src/main/res/mipmap-anydpi-v26/ic_launcher.xml
+- androidApp/src/main/res/values/colors.xml
 
 Shared:
 - shared/build.gradle.kts
-- shared/src/main/kotlin/com/fastflag/shared/fflags/FFlagsManager.kt
-- shared/src/main/kotlin/com/fastflag/shared/fflags/FlagValidator.kt
-- shared/src/main/kotlin/com/fastflag/shared/models/FlagEntry.kt
-- shared/src/main/kotlin/com/fastflag/shared/models/FlagProfile.kt
-- shared/src/main/kotlin/com/fastflag/shared/profiles/ProfileManager.kt
-- shared/src/main/kotlin/com/fastflag/shared/storage/JsonManager.kt
-- shared/src/main/kotlin/com/fastflag/shared/validation/CompatibilityStatus.kt
-- shared/src/test/kotlin/com/fastflag/shared/fflags/FlagValidatorTest.kt
+- shared/src/main/kotlin/com/catflag/shared/fflags/FFlagsManager.kt
+- shared/src/main/kotlin/com/catflag/shared/fflags/FlagValidator.kt
+- shared/src/main/kotlin/com/catflag/shared/models/FlagEntry.kt
+- shared/src/main/kotlin/com/catflag/shared/models/FlagProfile.kt
+- shared/src/main/kotlin/com/catflag/shared/profiles/ProfileManager.kt
+- shared/src/main/kotlin/com/catflag/shared/storage/JsonManager.kt
+- shared/src/main/kotlin/com/catflag/shared/validation/CompatibilityStatus.kt
+- shared/src/test/kotlin/com/catflag/shared/fflags/FlagValidatorTest.kt
 
 Windows:
 - windowsApp/build.gradle.kts
-- windowsApp/src/main/java/com/fastflag/windows/DesktopServices.java
-- windowsApp/src/main/kotlin/com/fastflag/windows/Main.kt
+- windowsApp/src/main/java/com/catflag/windows/DesktopServices.java
+- windowsApp/src/main/kotlin/com/catflag/windows/Main.kt
+
+CI:
+- .github/workflows/build.yml
 
 Documentation:
 - docs/ARCHITECTURE.md
 - docs/BUILDING.md
 - docs/FFLAGS.md
 
-Note: Gradle wrapper scripts and wrapper JAR must be generated locally with Gradle 8.13.
+Note: Gradle wrapper scripts and wrapper JAR are not included. CI uses Gradle 8.13 directly.
