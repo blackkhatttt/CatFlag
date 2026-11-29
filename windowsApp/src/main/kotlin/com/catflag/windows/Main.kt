@@ -176,6 +176,23 @@ class Main : Application() {
             }
         }
 
+        val restore = Button("Restaurar backup")
+        restore.setOnAction {
+            val backupChooser = FileChooser()
+            backupChooser.title = "Selecciona una copia de seguridad de CatFlag"
+            backupChooser.extensionFilters.add(FileChooser.ExtensionFilter("Backup JSON", "*.json.backup-*"))
+            val backup = backupChooser.showOpenDialog(stage) ?: return@setOnAction
+            val directoryChooser = DirectoryChooser()
+            directoryChooser.title = "Selecciona la carpeta ClientSettings de Roblox"
+            val directory = directoryChooser.showDialog(stage) ?: return@setOnAction
+            try {
+                val restored = WindowsFastFlagApplier.restore(backup.toPath(), directory.toPath())
+                message.text = "Copia restaurada y verificada: $restored"
+            } catch (error: Exception) {
+                message.text = "No se pudo restaurar: ${error.message ?: "error desconocido"}"
+            }
+        }
+
         val import = Button("Importar JSON")
         import.setOnAction {
             val chooser = FileChooser()
@@ -200,7 +217,7 @@ class Main : Application() {
             }
         }
 
-        val actions = HBox(10.0, apply, export, import)
+        val actions = HBox(10.0, apply, export, import, restore)
         return VBox(12.0, actions, scroll, message)
     }
 
