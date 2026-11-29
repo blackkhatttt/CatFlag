@@ -60,6 +60,7 @@ private fun CatFlagApp() {
         ) { padding ->
             when (selected) {
                 "FFlags" -> FlagEditorScreen(Modifier.padding(padding))
+                "Rendimiento" -> DevicePerformanceScreen(Modifier.padding(padding))
                 else -> Column(
                     modifier = Modifier.fillMaxSize().padding(padding).padding(20.dp),
                     verticalArrangement = Arrangement.spacedBy(16.dp)
@@ -68,9 +69,9 @@ private fun CatFlagApp() {
                     Text(selected, color = Color.White, style = MaterialTheme.typography.headlineMedium)
                     Text(
                         when (selected) {
-                            "Inicio" -> "CatFlag 0.1.1 — catálogo oficial de Roblox integrado."
+                            "Inicio" -> "CatFlag Android Optimizer 0.2.0 — diagnóstico del dispositivo y herramientas Roblox."
                             "Perfiles" -> "Los perfiles estarán disponibles en una próxima actualización."
-                            "Rendimiento" -> "El monitor de rendimiento estará disponible próximamente."
+                            "Rendimiento" -> "Diagnóstico local del dispositivo disponible."
                             else -> "Configuración de CatFlag."
                         },
                         color = Color.LightGray
