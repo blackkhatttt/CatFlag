@@ -20,7 +20,7 @@ javafx {
 }
 
 application {
-    mainClass.set("com.fastflag.windows.Main")
+    mainClass.set("com.fastflag.windows.MainKt")
 }
 
 dependencies {
