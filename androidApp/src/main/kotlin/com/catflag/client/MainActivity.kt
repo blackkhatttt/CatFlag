@@ -10,13 +10,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
-import androidx.compose.runtime.snapshots.SnapshotStateList
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.catflag.shared.fflags.FFlagsManager
+import com.catflag.shared.fflags.RobloxAllowlist
 import com.catflag.shared.models.FlagEntry
 import com.catflag.shared.models.FlagType
 
@@ -68,7 +68,7 @@ private fun CatFlagApp() {
                     Text(selected, color = Color.White, style = MaterialTheme.typography.headlineMedium)
                     Text(
                         when (selected) {
-                            "Inicio" -> "CatFlag 0.1.0 — editor de FFlags en desarrollo."
+                            "Inicio" -> "CatFlag 0.1.1 — catálogo oficial de Roblox integrado."
                             "Perfiles" -> "Los perfiles estarán disponibles en una próxima actualización."
                             "Rendimiento" -> "El monitor de rendimiento estará disponible próximamente."
                             else -> "Configuración de CatFlag."
@@ -87,6 +87,7 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
     val flags = remember { mutableStateListOf<FlagEntry>() }
     var query by remember { mutableStateOf("") }
     var advanced by remember { mutableStateOf(false) }
+    var showAllowlist by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf<FlagEntry?>(null) }
     var showEditor by remember { mutableStateOf(false) }
     var validationError by remember { mutableStateOf("") }
@@ -97,30 +98,30 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
     }
 
     val visibleFlags = manager.search(query)
+    val visibleAllowedFlags = RobloxAllowlist.entries.filter {
+        query.isBlank() ||
+            it.name.contains(query, ignoreCase = true) ||
+            it.category.contains(query, ignoreCase = true)
+    }
 
     Column(
         modifier = modifier.fillMaxSize().padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("EDITOR DE FFLAGS", color = CatAccent, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Gestiona tus configuraciones locales", color = Color.LightGray, style = MaterialTheme.typography.bodyMedium)
+        Text("Configura flags locales y consulta el catálogo permitido por Roblox.", color = Color.LightGray, style = MaterialTheme.typography.bodyMedium)
 
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
-                selected = !advanced,
-                onClick = { advanced = false },
-                label = { Text("Sencillo") }
+                selected = !showAllowlist,
+                onClick = { showAllowlist = false; query = ""; validationError = "" },
+                label = { Text("Mis FFlags") }
             )
             FilterChip(
-                selected = advanced,
-                onClick = { advanced = true },
-                label = { Text("Avanzado") }
+                selected = showAllowlist,
+                onClick = { showAllowlist = true; query = ""; validationError = "" },
+                label = { Text("Roblox Allowlist") }
             )
-            Spacer(Modifier.weight(1f))
-            Text("${flags.size} flags", color = Color.LightGray, modifier = Modifier.align(Alignment.CenterVertically))
         }
 
         OutlinedTextField(
@@ -128,59 +129,134 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("Buscar por nombre o categoría") }
+            label = { Text(if (showAllowlist) "Buscar flag o categoría" else "Buscar por nombre o categoría") }
         )
 
-        if (validationError.isNotBlank()) {
-            Text(validationError, color = MaterialTheme.colorScheme.error)
-        }
-
-        if (flags.isEmpty()) {
+        if (showAllowlist) {
             Card(colors = CardDefaults.cardColors(containerColor = CatSurface)) {
-                Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Tu lista está vacía", color = Color.White, fontWeight = FontWeight.Bold)
-                    Text("Añade una FFlag para comenzar. CatFlag no incluye una lista de flags verificadas.", color = Color.LightGray)
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("ALLOWLIST OFICIAL DE ROBLOX", color = CatAccent, fontWeight = FontWeight.Bold)
+                    Text("${RobloxAllowlist.entries.size} flags incluidas en esta revisión.", color = Color.White)
+                    Text(RobloxAllowlist.STATUS, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                    Text("Revisado: ${RobloxAllowlist.REVIEWED_ON}", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
+                    Text("Roblox publica los nombres permitidos, no valores recomendados. Configura cada valor bajo tu propio criterio.", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
                 }
             }
-        } else if (visibleFlags.isEmpty()) {
-            Text("No se encontraron coincidencias.", color = Color.LightGray)
-        } else {
-            LazyColumn(
-                modifier = Modifier.weight(1f),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
-            ) {
-                items(visibleFlags, key = { it.name.lowercase() }) { flag ->
-                    FlagRow(
-                        flag = flag,
-                        advanced = advanced,
-                        onClick = {
-                            editing = flag
-                            showEditor = true
-                            validationError = ""
-                        },
-                        onBooleanChange = { enabled ->
-                            val errors = manager.upsert(flag.copy(value = enabled.toString()))
-                            validationError = errors.joinToString()
-                            refresh()
-                        },
-                        onDelete = {
-                            manager.remove(flag.name)
-                            refresh()
-                        }
-                    )
-                }
-            }
-        }
 
-        Button(
-            onClick = {
-                editing = null
-                showEditor = true
-                validationError = ""
-            },
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Text("＋  Añadir FFlag")
+            if (visibleAllowedFlags.isEmpty()) {
+                Text("No se encontraron flags.", color = Color.LightGray)
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(visibleAllowedFlags, key = { it.name }) { allowed ->
+                        Card(
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = CardDefaults.cardColors(containerColor = CatSurface),
+                            shape = RoundedCornerShape(14.dp)
+                        ) {
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(14.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                Text(allowed.name, color = Color.White, fontWeight = FontWeight.SemiBold)
+                                Text("${allowed.category} • ${allowed.type}", color = CatAccent, style = MaterialTheme.typography.labelSmall)
+                                Text(allowed.description, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                                Button(
+                                    onClick = {
+                                        editing = FlagEntry(
+                                            name = allowed.name,
+                                            value = "",
+                                            type = allowed.type,
+                                            category = "Roblox / ${allowed.category}"
+                                        )
+                                        showEditor = true
+                                        validationError = ""
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Text("Configurar en Mis FFlags")
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            TextButton(onClick = { /* Source is opened from the project documentation. */ }) {
+                Text("Fuente: Roblox Developer Forum", color = CatAccent)
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilterChip(
+                    selected = !advanced,
+                    onClick = { advanced = false },
+                    label = { Text("Sencillo") }
+                )
+                FilterChip(
+                    selected = advanced,
+                    onClick = { advanced = true },
+                    label = { Text("Avanzado") }
+                )
+                Spacer(Modifier.weight(1f))
+                Text("${flags.size} flags", color = Color.LightGray, modifier = Modifier.align(Alignment.CenterVertically))
+            }
+
+            if (validationError.isNotBlank()) {
+                Text(validationError, color = MaterialTheme.colorScheme.error)
+            }
+
+            if (flags.isEmpty()) {
+                Card(colors = CardDefaults.cardColors(containerColor = CatSurface)) {
+                    Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text("Tu lista está vacía", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("Añade una FFlag o selecciona una del catálogo oficial de Roblox.", color = Color.LightGray)
+                    }
+                }
+            } else if (visibleFlags.isEmpty()) {
+                Text("No se encontraron coincidencias.", color = Color.LightGray)
+            } else {
+                LazyColumn(
+                    modifier = Modifier.weight(1f),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    items(visibleFlags, key = { it.name.lowercase() }) { flag ->
+                        FlagRow(
+                            flag = flag,
+                            advanced = advanced,
+                            onClick = {
+                                editing = flag
+                                showEditor = true
+                                validationError = ""
+                            },
+                            onBooleanChange = { enabled ->
+                                val errors = manager.upsert(flag.copy(value = enabled.toString()))
+                                validationError = errors.joinToString()
+                                refresh()
+                            },
+                            onDelete = {
+                                manager.remove(flag.name)
+                                refresh()
+                            }
+                        )
+                    }
+                }
+            }
+
+            Button(
+                onClick = {
+                    editing = null
+                    showEditor = true
+                    validationError = ""
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text("＋  Añadir FFlag")
+            }
         }
     }
 
@@ -194,6 +270,7 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
                     refresh()
                     validationError = ""
                     showEditor = false
+                    showAllowlist = false
                 } else {
                     validationError = errors.joinToString("\n")
                 }
@@ -260,7 +337,7 @@ private fun FlagEditDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Añadir FFlag" else "Editar FFlag") },
+        title = { Text(if (initial == null) "Añadir FFlag" else "Configurar FFlag") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 OutlinedTextField(name, { name = it }, label = { Text("Nombre") }, singleLine = true)
@@ -279,7 +356,7 @@ private fun FlagEditDialog(
                         }
                     }
                 }
-                Text("Los valores se validan antes de guardarse.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text("Introduce un valor válido. CatFlag no inventa valores recomendados.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
             }
         },
         confirmButton = {
