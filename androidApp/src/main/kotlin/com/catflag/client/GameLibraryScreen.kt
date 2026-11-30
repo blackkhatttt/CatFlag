@@ -88,25 +88,19 @@ fun GameLibraryScreen(modifier: Modifier = Modifier) {
                     }
                     Text(game.category, color = Color(0xFF38BDF8), style = MaterialTheme.typography.labelSmall)
                     Text(game.description, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
-                    Text(
-                        "Platforms: ${game.platforms.joinToString { it.label }}",
-                        color = Color.LightGray,
-                        style = MaterialTheme.typography.bodySmall
-                    )
-                    if (game.availableCapabilities.isNotEmpty()) {
-                        Text("Available now", color = Color(0xFF86EFAC), fontWeight = FontWeight.SemiBold)
-                        game.availableCapabilities.forEach { capability ->
-                            Text("• ${capability.label}", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                    game.platformSupport.forEach { support ->
+                        Text("Platform: ${support.platform.label}", color = Color(0xFF38BDF8), fontWeight = FontWeight.SemiBold)
+                        if (support.availableCapabilities.isNotEmpty()) {
+                            Text("Available now", color = Color(0xFF86EFAC), fontWeight = FontWeight.SemiBold)
+                            support.availableCapabilities.forEach { capability ->
+                                Text("• ${capability.label}", color = Color.White, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
-                    }
-                    if (game.plannedCapabilities.isNotEmpty()) {
-                        Text(
-                            if (game.status == GameModuleStatus.ACTIVE) "Planned additions" else "Planned capabilities",
-                            color = Color(0xFFFCD34D),
-                            fontWeight = FontWeight.SemiBold
-                        )
-                        game.plannedCapabilities.forEach { capability ->
-                            Text("• ${capability.label}", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                        if (support.plannedCapabilities.isNotEmpty()) {
+                            Text("Planned capabilities", color = Color(0xFFFCD34D), fontWeight = FontWeight.SemiBold)
+                            support.plannedCapabilities.forEach { capability ->
+                                Text("• ${capability.label}", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                            }
                         }
                     }
                 }
