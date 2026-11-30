@@ -7,8 +7,7 @@ enum class GameModuleStatus(val label: String) {
 
 enum class GamePlatform(val label: String) {
     WINDOWS("Windows"),
-    ANDROID("Android"),
-    LINUX("Linux")
+    ANDROID("Android")
 }
 
 enum class GameCapability(val label: String) {
@@ -182,11 +181,6 @@ object GameCatalog {
                     GameCapability.GRAPHICS_PRESETS,
                     GameCapability.PERFORMANCE_MONITORING,
                     GameCapability.DIAGNOSTICS
-                )),
-                GamePlatformSupport(GamePlatform.LINUX, plannedCapabilities = setOf(
-                    GameCapability.GRAPHICS_PRESETS,
-                    GameCapability.PERFORMANCE_MONITORING,
-                    GameCapability.DIAGNOSTICS
                 ))
             )
         ),
@@ -219,11 +213,6 @@ object GameCatalog {
                 GamePlatformSupport(GamePlatform.ANDROID, plannedCapabilities = setOf(
                     GameCapability.CONFIGURATION_BACKUP_RESTORE,
                     GameCapability.PERFORMANCE_MONITORING
-                )),
-                GamePlatformSupport(GamePlatform.LINUX, plannedCapabilities = setOf(
-                    GameCapability.CONFIGURATION_BACKUP_RESTORE,
-                    GameCapability.PERFORMANCE_MONITORING,
-                    GameCapability.DIAGNOSTICS
                 ))
             )
         )
