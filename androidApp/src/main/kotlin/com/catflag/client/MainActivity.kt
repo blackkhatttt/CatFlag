@@ -140,7 +140,7 @@ class MainActivity : ComponentActivity() {
             Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST)
         } catch (error: Exception) {
             shizukuState = shizukuState.copy(
-                message = "Could not request permission: ${error.message ?: "error desconocido"}"
+                message = "Could not request permission: ${error.message ?: "unknown error"}"
             )
         }
     }
@@ -316,7 +316,7 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
                 context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(json) }
                     ?: error("Could not open the destination file.")
                 "Configuration exported successfully."
-            }.getOrElse { "Could not export: ${it.message ?: "error desconocido"}" }
+            }.getOrElse { "Could not export: ${it.message ?: "unknown error"}" }
         }
     }
 
@@ -334,7 +334,7 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
                 }
                 refresh()
                 "Imported ${imported.size} allowlisted FastFlags."
-            }.getOrElse { "Could not import: ${it.message ?: "error desconocido"}" }
+            }.getOrElse { "Could not import: ${it.message ?: "unknown error"}" }
         }
     }
     val visibleFlags = manager.search(query)
@@ -376,7 +376,7 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
             ) { Text("Import JSON") }
         }
         if (transferMessage.isNotBlank()) {
-            Text(transferMessage, color = if (transferMessage.startsWith("No se pudo")) MaterialTheme.colorScheme.error else Color(0xFF86EFAC), style = MaterialTheme.typography.bodySmall)
+            Text(transferMessage, color = if (transferMessage.startsWith("Could not")) MaterialTheme.colorScheme.error else Color(0xFF86EFAC), style = MaterialTheme.typography.bodySmall)
         }
 
         OutlinedTextField(
