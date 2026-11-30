@@ -122,39 +122,53 @@ class Main : Application() {
 
     private fun buildGameLibrary(): VBox {
         val entries = VBox(12.0)
-        GameCatalog.modules.forEach { game ->
-            val name = Label(game.name)
-            name.style = "-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: white;"
-            val statusLabel = Label(game.status.label.uppercase())
-            statusLabel.textFill = if (game.status == GameModuleStatus.ACTIVE) Color.LIGHTGREEN else Color.GOLD
-            val category = Label(game.category)
-            category.textFill = Color.web("#38BDF8")
-            val description = Label(game.description)
-            description.textFill = Color.LIGHTGRAY
-            description.isWrapText = true
-            val platformRows = VBox(5.0)
-            game.platformSupport.forEach { support ->
-                val platform = Label("Platform: ${support.platform.label}")
-                platform.textFill = Color.web("#38BDF8")
-                val available = Label(
-                    if (support.availableCapabilities.isEmpty()) "Available now: None"
-                    else "Available now: " + support.availableCapabilities.joinToString { it.label }
-                )
-                available.textFill = Color.LIGHTGREEN
-                val planned = Label(
-                    if (support.plannedCapabilities.isEmpty()) "Planned capabilities: None"
-                    else "Planned capabilities: " + support.plannedCapabilities.joinToString { it.label }
-                )
-                planned.textFill = Color.GOLD
-                listOf(available, planned).forEach { it.isWrapText = true }
-                platformRows.children.addAll(platform, available, planned)
+        val search = TextField()
+        search.promptText = "Search games or categories"
+
+        fun renderGames() {
+            entries.children.clear()
+            val matches = GameCatalog.search(search.text)
+            matches.forEach { game ->
+                val name = Label(game.name)
+                name.style = "-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: white;"
+                val statusLabel = Label(game.status.label.uppercase())
+                statusLabel.textFill = if (game.status == GameModuleStatus.ACTIVE) Color.LIGHTGREEN else Color.GOLD
+                val category = Label(game.category)
+                category.textFill = Color.web("#38BDF8")
+                val description = Label(game.description)
+                description.textFill = Color.LIGHTGRAY
+                description.isWrapText = true
+                val platformRows = VBox(5.0)
+                game.platformSupport.forEach { support ->
+                    val platform = Label("Platform: ${support.platform.label}")
+                    platform.textFill = Color.web("#38BDF8")
+                    val available = Label(
+                        if (support.availableCapabilities.isEmpty()) "Available now: None"
+                        else "Available now: " + support.availableCapabilities.joinToString { it.label }
+                    )
+                    available.textFill = Color.LIGHTGREEN
+                    val planned = Label(
+                        if (support.plannedCapabilities.isEmpty()) "Planned capabilities: None"
+                        else "Planned capabilities: " + support.plannedCapabilities.joinToString { it.label }
+                    )
+                    planned.textFill = Color.GOLD
+                    listOf(available, planned).forEach { it.isWrapText = true }
+                    platformRows.children.addAll(platform, available, planned)
+                }
+                val card = VBox(6.0, name, statusLabel, category, description, platformRows)
+                card.padding = Insets(14.0)
+                card.style = "-fx-background-color: #172338; -fx-background-radius: 10;"
+                entries.children.add(card)
             }
-            description.isWrapText = true
-            val card = VBox(6.0, name, statusLabel, category, description, platformRows)
-            card.padding = Insets(14.0)
-            card.style = "-fx-background-color: #172338; -fx-background-radius: 10;"
-            entries.children.add(card)
+            if (matches.isEmpty()) {
+                val empty = Label("No games match your search.")
+                empty.textFill = Color.LIGHTGRAY
+                entries.children.add(empty)
+            }
         }
+
+        search.textProperty().addListener { _, _, _ -> renderGames() }
+        renderGames()
 
         val scroll = ScrollPane(entries)
         scroll.isFitToWidth = true
@@ -163,8 +177,9 @@ class Main : Application() {
         val note = Label("Game modules are built into CatFlag in this release. Downloadable third-party code modules are not supported.")
         note.textFill = Color.GRAY
         note.isWrapText = true
-        return VBox(12.0, note, scroll)
+        return VBox(12.0, search, note, scroll)
     }
+
     private fun buildFlagEditor(stage: Stage): VBox {
         editorRows.clear()
         val list = VBox(8.0)
