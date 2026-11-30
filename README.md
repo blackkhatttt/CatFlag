@@ -47,7 +47,30 @@ CatFlag's shared configuration core validates every exported/imported flag again
 - Android includes JSON import/export through Android's Storage Access Framework. Standard Android app sandboxing does not let CatFlag silently write into Roblox's private app data. Shizuku is currently only connected for service/permission detection; it does not yet perform privileged file operations.
 - Export/import does not guarantee that Roblox will accept every value or that performance will improve. Restart Roblox and verify behavior. The bundled allowlist is a dated snapshot and must be checked against Roblox's current publication.
 
+## Multi-game architecture
+
+CatFlag now includes a shared, searchable game catalog used by both Android and Windows.
+
+The first catalog includes:
+- Roblox (existing configuration tools)
+- Minecraft
+- Escape the Backrooms
+- Phasmophobia
+- Lethal Company
+- Content Warning
+- Sons of the Forest
+- Counter-Strike 2
+- Grand Theft Auto V
+- Terraria
+
+Only Roblox is marked as available in this milestone. The other titles are planned catalog entries; their listed capabilities describe development targets, not working optimizers. Capabilities are recorded per platform because a feature available on Windows may not be possible on Android or Linux.
+
+The shared game catalog provides stable game IDs, categories, platform support, capability declarations, and name/category search. Android and Windows render the same catalog through their own native interfaces.
+
+Game modules are built into the application for now. CatFlag does not download or execute third-party module code. Future module distribution must use a trusted, verifiable format and must never load arbitrary scripts. Each game integration must use documented settings and supported APIs, create backups before changing files, and avoid injection, memory modification, anti-cheat interference, or protection bypasses.
+
 ## Build
+
 The Gradle wrapper scripts and wrapper JAR are intentionally not bundled in this starter archive.
 If Gradle is installed, run once from the project root:
 
