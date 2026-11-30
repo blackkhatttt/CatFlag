@@ -132,20 +132,25 @@ class Main : Application() {
             val description = Label(game.description)
             description.textFill = Color.LIGHTGRAY
             description.isWrapText = true
-            val platforms = Label("Platforms: ${game.platforms.joinToString { it.label }}")
-            platforms.textFill = Color.LIGHTGRAY
-            val available = Label(
-                if (game.availableCapabilities.isEmpty()) "Available now: None"
-                else "Available now: " + game.availableCapabilities.joinToString { it.label }
-            )
-            available.textFill = Color.LIGHTGREEN
-            val planned = Label(
-                if (game.plannedCapabilities.isEmpty()) "Planned capabilities: None"
-                else "Planned capabilities: " + game.plannedCapabilities.joinToString { it.label }
-            )
-            planned.textFill = Color.GOLD
-            listOf(description, platforms, available, planned).forEach { it.isWrapText = true }
-            val card = VBox(6.0, name, statusLabel, category, description, platforms, available, planned)
+            val platformRows = VBox(5.0)
+            game.platformSupport.forEach { support ->
+                val platform = Label("Platform: ${support.platform.label}")
+                platform.textFill = Color.web("#38BDF8")
+                val available = Label(
+                    if (support.availableCapabilities.isEmpty()) "Available now: None"
+                    else "Available now: " + support.availableCapabilities.joinToString { it.label }
+                )
+                available.textFill = Color.LIGHTGREEN
+                val planned = Label(
+                    if (support.plannedCapabilities.isEmpty()) "Planned capabilities: None"
+                    else "Planned capabilities: " + support.plannedCapabilities.joinToString { it.label }
+                )
+                planned.textFill = Color.GOLD
+                listOf(available, planned).forEach { it.isWrapText = true }
+                platformRows.children.addAll(platform, available, planned)
+            }
+            description.isWrapText = true
+            val card = VBox(6.0, name, statusLabel, category, description, platformRows)
             card.padding = Insets(14.0)
             card.style = "-fx-background-color: #172338; -fx-background-radius: 10;"
             entries.children.add(card)
