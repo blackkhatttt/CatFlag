@@ -20,16 +20,26 @@ enum class GameCapability(val label: String) {
     GRAPHICS_PRESETS("Graphics presets")
 }
 
+data class GamePlatformSupport(
+    val platform: GamePlatform,
+    val availableCapabilities: Set<GameCapability> = emptySet(),
+    val plannedCapabilities: Set<GameCapability> = emptySet()
+)
+
 data class GameModule(
     val id: String,
     val name: String,
     val category: String,
     val description: String,
     val status: GameModuleStatus,
-    val platforms: Set<GamePlatform>,
-    val availableCapabilities: Set<GameCapability> = emptySet(),
-    val plannedCapabilities: Set<GameCapability> = emptySet()
-)
+    val platformSupport: List<GamePlatformSupport>
+) {
+    val platforms: Set<GamePlatform> get() = platformSupport.map { it.platform }.toSet()
+    val availableCapabilities: Set<GameCapability>
+        get() = platformSupport.flatMap { it.availableCapabilities }.toSet()
+    val plannedCapabilities: Set<GameCapability>
+        get() = platformSupport.flatMap { it.plannedCapabilities }.toSet()
+}
 
 /**
  * Static, trusted catalog for CatFlag's first multi-game milestone.
@@ -45,15 +55,28 @@ object GameCatalog {
             category = "Sandbox / Online",
             description = "Manage the dated local FastFlag allowlist snapshot and transfer supported ClientAppSettings JSON configurations.",
             status = GameModuleStatus.ACTIVE,
-            platforms = setOf(GamePlatform.WINDOWS, GamePlatform.ANDROID),
-            availableCapabilities = setOf(
-                GameCapability.CONFIGURATION_IMPORT_EXPORT,
-                GameCapability.DIRECT_CONFIGURATION_APPLY,
-                GameCapability.CONFIGURATION_BACKUP_RESTORE
-            ),
-            plannedCapabilities = setOf(
-                GameCapability.PERFORMANCE_MONITORING,
-                GameCapability.DIAGNOSTICS
+            platformSupport = listOf(
+                GamePlatformSupport(
+                    platform = GamePlatform.WINDOWS,
+                    availableCapabilities = setOf(
+                        GameCapability.CONFIGURATION_IMPORT_EXPORT,
+                        GameCapability.DIRECT_CONFIGURATION_APPLY,
+                        GameCapability.CONFIGURATION_BACKUP_RESTORE
+                    ),
+                    plannedCapabilities = setOf(
+                        GameCapability.PERFORMANCE_MONITORING,
+                        GameCapability.DIAGNOSTICS
+                    )
+                ),
+                GamePlatformSupport(
+                    platform = GamePlatform.ANDROID,
+                    availableCapabilities = setOf(GameCapability.CONFIGURATION_IMPORT_EXPORT),
+                    plannedCapabilities = setOf(
+                        GameCapability.DIRECT_CONFIGURATION_APPLY,
+                        GameCapability.PERFORMANCE_MONITORING,
+                        GameCapability.DIAGNOSTICS
+                    )
+                )
             )
         ),
         GameModule(
@@ -62,12 +85,18 @@ object GameCatalog {
             category = "Sandbox / Survival",
             description = "A planned module for documented graphics options, launcher configuration and configuration backups.",
             status = GameModuleStatus.PLANNED,
-            platforms = setOf(GamePlatform.WINDOWS, GamePlatform.ANDROID),
-            plannedCapabilities = setOf(
-                GameCapability.GRAPHICS_PRESETS,
-                GameCapability.CONFIGURATION_BACKUP_RESTORE,
-                GameCapability.PERFORMANCE_MONITORING,
-                GameCapability.DIAGNOSTICS
+            platformSupport = listOf(
+                GamePlatformSupport(GamePlatform.WINDOWS, plannedCapabilities = setOf(
+                    GameCapability.GRAPHICS_PRESETS,
+                    GameCapability.CONFIGURATION_BACKUP_RESTORE,
+                    GameCapability.PERFORMANCE_MONITORING,
+                    GameCapability.DIAGNOSTICS
+                )),
+                GamePlatformSupport(GamePlatform.ANDROID, plannedCapabilities = setOf(
+                    GameCapability.GRAPHICS_PRESETS,
+                    GameCapability.CONFIGURATION_BACKUP_RESTORE,
+                    GameCapability.PERFORMANCE_MONITORING
+                ))
             )
         ),
         GameModule(
@@ -76,12 +105,13 @@ object GameCatalog {
             category = "Horror / Exploration",
             description = "A planned PC module for supported graphics settings, configuration backups and performance diagnostics.",
             status = GameModuleStatus.PLANNED,
-            platforms = setOf(GamePlatform.WINDOWS),
-            plannedCapabilities = setOf(
-                GameCapability.GRAPHICS_PRESETS,
-                GameCapability.CONFIGURATION_BACKUP_RESTORE,
-                GameCapability.PERFORMANCE_MONITORING,
-                GameCapability.DIAGNOSTICS
+            platformSupport = listOf(
+                GamePlatformSupport(GamePlatform.WINDOWS, plannedCapabilities = setOf(
+                    GameCapability.GRAPHICS_PRESETS,
+                    GameCapability.CONFIGURATION_BACKUP_RESTORE,
+                    GameCapability.PERFORMANCE_MONITORING,
+                    GameCapability.DIAGNOSTICS
+                ))
             )
         ),
         GameModule(
@@ -90,11 +120,12 @@ object GameCatalog {
             category = "Horror / Co-op",
             description = "A planned module for documented settings and non-invasive performance monitoring.",
             status = GameModuleStatus.PLANNED,
-            platforms = setOf(GamePlatform.WINDOWS),
-            plannedCapabilities = setOf(
-                GameCapability.GRAPHICS_PRESETS,
-                GameCapability.PERFORMANCE_MONITORING,
-                GameCapability.DIAGNOSTICS
+            platformSupport = listOf(
+                GamePlatformSupport(GamePlatform.WINDOWS, plannedCapabilities = setOf(
+                    GameCapability.GRAPHICS_PRESETS,
+                    GameCapability.PERFORMANCE_MONITORING,
+                    GameCapability.DIAGNOSTICS
+                ))
             )
         ),
         GameModule(
@@ -103,11 +134,12 @@ object GameCatalog {
             category = "Horror / Co-op",
             description = "A planned module for supported configuration management and performance diagnostics.",
             status = GameModuleStatus.PLANNED,
-            platforms = setOf(GamePlatform.WINDOWS),
-            plannedCapabilities = setOf(
-                GameCapability.CONFIGURATION_BACKUP_RESTORE,
-                GameCapability.PERFORMANCE_MONITORING,
-                GameCapability.DIAGNOSTICS
+            platformSupport = listOf(
+                GamePlatformSupport(GamePlatform.WINDOWS, plannedCapabilities = setOf(
+                    GameCapability.CONFIGURATION_BACKUP_RESTORE,
+                    GameCapability.PERFORMANCE_MONITORING,
+                    GameCapability.DIAGNOSTICS
+                ))
             )
         ),
         GameModule(
@@ -116,11 +148,12 @@ object GameCatalog {
             category = "Horror / Co-op",
             description = "A planned module for documented graphics options, backups and monitoring.",
             status = GameModuleStatus.PLANNED,
-            platforms = setOf(GamePlatform.WINDOWS),
-            plannedCapabilities = setOf(
-                GameCapability.GRAPHICS_PRESETS,
-                GameCapability.CONFIGURATION_BACKUP_RESTORE,
-                GameCapability.PERFORMANCE_MONITORING
+            platformSupport = listOf(
+                GamePlatformSupport(GamePlatform.WINDOWS, plannedCapabilities = setOf(
+                    GameCapability.GRAPHICS_PRESETS,
+                    GameCapability.CONFIGURATION_BACKUP_RESTORE,
+                    GameCapability.PERFORMANCE_MONITORING
+                ))
             )
         ),
         GameModule(
@@ -129,12 +162,13 @@ object GameCatalog {
             category = "Survival / Horror",
             description = "A planned module for supported graphics settings, backups and system diagnostics.",
             status = GameModuleStatus.PLANNED,
-            platforms = setOf(GamePlatform.WINDOWS),
-            plannedCapabilities = setOf(
-                GameCapability.GRAPHICS_PRESETS,
-                GameCapability.CONFIGURATION_BACKUP_RESTORE,
-                GameCapability.PERFORMANCE_MONITORING,
-                GameCapability.DIAGNOSTICS
+            platformSupport = listOf(
+                GamePlatformSupport(GamePlatform.WINDOWS, plannedCapabilities = setOf(
+                    GameCapability.GRAPHICS_PRESETS,
+                    GameCapability.CONFIGURATION_BACKUP_RESTORE,
+                    GameCapability.PERFORMANCE_MONITORING,
+                    GameCapability.DIAGNOSTICS
+                ))
             )
         ),
         GameModule(
@@ -143,11 +177,17 @@ object GameCatalog {
             category = "Competitive / FPS",
             description = "A planned module limited to documented launch options, supported settings and performance monitoring.",
             status = GameModuleStatus.PLANNED,
-            platforms = setOf(GamePlatform.WINDOWS, GamePlatform.LINUX),
-            plannedCapabilities = setOf(
-                GameCapability.GRAPHICS_PRESETS,
-                GameCapability.PERFORMANCE_MONITORING,
-                GameCapability.DIAGNOSTICS
+            platformSupport = listOf(
+                GamePlatformSupport(GamePlatform.WINDOWS, plannedCapabilities = setOf(
+                    GameCapability.GRAPHICS_PRESETS,
+                    GameCapability.PERFORMANCE_MONITORING,
+                    GameCapability.DIAGNOSTICS
+                )),
+                GamePlatformSupport(GamePlatform.LINUX, plannedCapabilities = setOf(
+                    GameCapability.GRAPHICS_PRESETS,
+                    GameCapability.PERFORMANCE_MONITORING,
+                    GameCapability.DIAGNOSTICS
+                ))
             )
         ),
         GameModule(
@@ -156,11 +196,12 @@ object GameCatalog {
             category = "Open World / Action",
             description = "A planned module for supported graphics configuration, backups and diagnostics.",
             status = GameModuleStatus.PLANNED,
-            platforms = setOf(GamePlatform.WINDOWS),
-            plannedCapabilities = setOf(
-                GameCapability.GRAPHICS_PRESETS,
-                GameCapability.CONFIGURATION_BACKUP_RESTORE,
-                GameCapability.PERFORMANCE_MONITORING
+            platformSupport = listOf(
+                GamePlatformSupport(GamePlatform.WINDOWS, plannedCapabilities = setOf(
+                    GameCapability.GRAPHICS_PRESETS,
+                    GameCapability.CONFIGURATION_BACKUP_RESTORE,
+                    GameCapability.PERFORMANCE_MONITORING
+                ))
             )
         ),
         GameModule(
@@ -169,11 +210,21 @@ object GameCatalog {
             category = "Sandbox / Adventure",
             description = "A planned lightweight module for supported configuration and performance diagnostics.",
             status = GameModuleStatus.PLANNED,
-            platforms = setOf(GamePlatform.WINDOWS, GamePlatform.ANDROID, GamePlatform.LINUX),
-            plannedCapabilities = setOf(
-                GameCapability.CONFIGURATION_BACKUP_RESTORE,
-                GameCapability.PERFORMANCE_MONITORING,
-                GameCapability.DIAGNOSTICS
+            platformSupport = listOf(
+                GamePlatformSupport(GamePlatform.WINDOWS, plannedCapabilities = setOf(
+                    GameCapability.CONFIGURATION_BACKUP_RESTORE,
+                    GameCapability.PERFORMANCE_MONITORING,
+                    GameCapability.DIAGNOSTICS
+                )),
+                GamePlatformSupport(GamePlatform.ANDROID, plannedCapabilities = setOf(
+                    GameCapability.CONFIGURATION_BACKUP_RESTORE,
+                    GameCapability.PERFORMANCE_MONITORING
+                )),
+                GamePlatformSupport(GamePlatform.LINUX, plannedCapabilities = setOf(
+                    GameCapability.CONFIGURATION_BACKUP_RESTORE,
+                    GameCapability.PERFORMANCE_MONITORING,
+                    GameCapability.DIAGNOSTICS
+                ))
             )
         )
     )
