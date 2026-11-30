@@ -38,7 +38,7 @@ private data class ShizukuUiState(
     val serviceRunning: Boolean = false,
     val permissionGranted: Boolean = false,
     val uid: Int? = null,
-    val message: String = "Comprobando Shizuku..."
+    val message: String = "Checking Shizuku..."
 )
 
 class MainActivity : ComponentActivity() {
@@ -56,9 +56,9 @@ class MainActivity : ComponentActivity() {
             if (requestCode == SHIZUKU_PERMISSION_REQUEST) {
                 refreshShizukuState()
                 if (grantResult == PackageManager.PERMISSION_GRANTED) {
-                    shizukuState = shizukuState.copy(message = "Autorización concedida.")
+                    shizukuState = shizukuState.copy(message = "Permission granted.")
                 } else {
-                    shizukuState = shizukuState.copy(message = "Autorización denegada.")
+                    shizukuState = shizukuState.copy(message = "Permission denied.")
                 }
             }
         }
@@ -93,7 +93,7 @@ class MainActivity : ComponentActivity() {
 
         if (!running) {
             shizukuState = ShizukuUiState(
-                message = "Servicio no detectado. Inicia Shizuku y vuelve a comprobar."
+                message = "Service not detected. Start Shizuku and check again."
             )
             return
         }
@@ -105,13 +105,13 @@ class MainActivity : ComponentActivity() {
                 serviceRunning = true,
                 permissionGranted = granted,
                 uid = uid,
-                message = if (granted) "Shizuku está conectado y autorizado."
-                else "Shizuku está conectado; falta conceder autorización a CatFlag."
+                message = if (granted) "Shizuku is connected and authorized."
+                else "Shizuku is connected; CatFlag permission is required."
             )
         } catch (_: Exception) {
             shizukuState = ShizukuUiState(
                 serviceRunning = true,
-                message = "Shizuku respondió, pero no se pudo consultar el permiso."
+                message = "Shizuku responded, but CatFlag could not check its permission."
             )
         }
     }
@@ -119,7 +119,7 @@ class MainActivity : ComponentActivity() {
     private fun requestShizukuPermission() {
         if (!Shizuku.pingBinder()) {
             shizukuState = shizukuState.copy(
-                message = "Primero inicia el servicio de Shizuku."
+                message = "Start the Shizuku service first."
             )
             return
         }
@@ -127,7 +127,7 @@ class MainActivity : ComponentActivity() {
         try {
             if (Shizuku.isPreV11()) {
                 shizukuState = shizukuState.copy(
-                    message = "Esta versión del servicio Shizuku no es compatible. Actualízala."
+                    message = "This Shizuku service version is not supported. Please update it."
                 )
                 return
             }
@@ -140,7 +140,7 @@ class MainActivity : ComponentActivity() {
             Shizuku.requestPermission(SHIZUKU_PERMISSION_REQUEST)
         } catch (error: Exception) {
             shizukuState = shizukuState.copy(
-                message = "No se pudo solicitar autorización: ${error.message ?: "error desconocido"}"
+                message = "Could not request permission: ${error.message ?: "error desconocido"}"
             )
         }
     }
@@ -152,8 +152,8 @@ private fun CatFlagApp(
     onRefreshShizuku: () -> Unit,
     onRequestShizukuPermission: () -> Unit
 ) {
-    var selected by remember { mutableStateOf("Inicio") }
-    val pages = listOf("Inicio", "FFlags", "Perfiles", "Rendimiento", "Ajustes")
+    var selected by remember { mutableStateOf("Home") }
+    val pages = listOf("Home", "FFlags", "Games", "Profiles", "Performance", "Settings")
 
     MaterialTheme(
         colorScheme = darkColorScheme(
@@ -179,7 +179,8 @@ private fun CatFlagApp(
         ) { padding ->
             when (selected) {
                 "FFlags" -> FlagEditorScreen(Modifier.padding(padding))
-                "Rendimiento" -> ShizukuScreen(
+                "Games" -> GameLibraryScreen(Modifier.padding(padding))
+                "Performance" -> ShizukuScreen(
                     state = shizukuState,
                     onRefresh = onRefreshShizuku,
                     onRequestPermission = onRequestShizukuPermission,
@@ -193,9 +194,9 @@ private fun CatFlagApp(
                     Text(selected, color = Color.White, style = MaterialTheme.typography.headlineMedium)
                     Text(
                         when (selected) {
-                            "Inicio" -> "CatFlag Android Optimizer 0.2.0 — diagnóstico del dispositivo y herramientas Roblox."
-                            "Perfiles" -> "Los perfiles estarán disponibles en una próxima actualización."
-                            else -> "Configuración de CatFlag."
+                            "Home" -> "CatFlag Android Optimizer 0.2.0 — device diagnostics and Roblox tools."
+                            "Profiles" -> "Profiles will be available in a future update."
+                            else -> "CatFlag settings."
                         },
                         color = Color.LightGray
                     )
@@ -217,7 +218,7 @@ private fun ShizukuScreen(
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
         Text("ANDROID OPTIMIZER", color = CatAccent, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Conexión con Shizuku", color = Color.White, style = MaterialTheme.typography.headlineSmall)
+        Text("Shizuku connection", color = Color.White, style = MaterialTheme.typography.headlineSmall)
 
         Card(
             modifier = Modifier.fillMaxWidth(),
@@ -229,14 +230,14 @@ private fun ShizukuScreen(
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("Estado del servicio", color = Color.White, fontWeight = FontWeight.SemiBold)
+                    Text("Service status", color = Color.White, fontWeight = FontWeight.SemiBold)
                     Spacer(Modifier.weight(1f))
                     Surface(
                         color = if (state.serviceRunning) Color(0xFF14532D) else Color(0xFF7F1D1D),
                         shape = RoundedCornerShape(50)
                     ) {
                         Text(
-                            if (state.serviceRunning) "ACTIVO" else "INACTIVO",
+                            if (state.serviceRunning) "ACTIVE" else "INACTIVE",
                             color = Color.White,
                             modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp),
                             style = MaterialTheme.typography.labelSmall
@@ -246,39 +247,39 @@ private fun ShizukuScreen(
                 Text(state.message, color = Color.LightGray)
                 if (state.serviceRunning) {
                     Text(
-                        "Permiso de CatFlag: ${if (state.permissionGranted) "concedido" else "pendiente"}",
+                        "CatFlag permission: ${if (state.permissionGranted) "granted" else "pending"}",
                         color = if (state.permissionGranted) Color(0xFF86EFAC) else Color(0xFFFCD34D)
                     )
                     state.uid?.let {
                         Text(
-                            "Identidad del servicio: ${if (it == 0) "Root (UID 0)" else if (it == 2000) "ADB / Shell (UID 2000)" else "UID $it"}",
+                            "Service identity: ${if (it == 0) "Root (UID 0)" else if (it == 2000) "ADB / Shell (UID 2000)" else "UID $it"}",
                             color = Color.LightGray,
                             style = MaterialTheme.typography.bodySmall
                         )
                     }
                 }
                 Button(onClick = onRefresh, modifier = Modifier.fillMaxWidth()) {
-                    Text("Comprobar conexión")
+                    Text("Check connection")
                 }
                 Button(
                     onClick = onRequestPermission,
                     enabled = state.serviceRunning && !state.permissionGranted,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Text(if (state.permissionGranted) "CatFlag ya está autorizado" else "Solicitar autorización")
+                    Text(if (state.permissionGranted) "CatFlag is already authorized" else "Request permission")
                 }
             }
         }
 
         Card(colors = CardDefaults.cardColors(containerColor = CatSurface)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("¿Para qué usará CatFlag Shizuku?", color = Color.White, fontWeight = FontWeight.Bold)
+                Text("How will CatFlag use Shizuku?", color = Color.White, fontWeight = FontWeight.Bold)
                 Text(
-                    "La integración inicial detecta el servicio y gestiona el permiso. Las operaciones avanzadas se añadirán después, una por una, indicando qué cambian y comprobando sus permisos.",
+                    "The initial integration detects the service and manages permission. Advanced operations will be added individually, with clear explanations and permission checks.",
                     color = Color.LightGray
                 )
                 Text(
-                    "Shizuku no concede acceso root automáticamente. Los permisos disponibles dependen de si se inició mediante ADB o root y de la versión de Android.",
+                    "Shizuku does not automatically grant root access. Available operations depend on whether it was started through ADB or root, and on the Android version.",
                     color = Color.LightGray,
                     style = MaterialTheme.typography.bodySmall
                 )
@@ -313,9 +314,9 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
             transferMessage = runCatching {
                 val json = FastFlagConfiguration.exportJson(manager.all())
                 context.contentResolver.openOutputStream(uri)?.bufferedWriter()?.use { it.write(json) }
-                    ?: error("No se pudo abrir el archivo de destino.")
-                "Configuración exportada correctamente."
-            }.getOrElse { "No se pudo exportar: ${it.message ?: "error desconocido"}" }
+                    ?: error("Could not open the destination file.")
+                "Configuration exported successfully."
+            }.getOrElse { "Could not export: ${it.message ?: "error desconocido"}" }
         }
     }
 
@@ -325,15 +326,15 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
         if (uri != null) {
             transferMessage = runCatching {
                 val content = context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    ?: error("No se pudo leer el archivo.")
+                    ?: error("Could not read the file.")
                 val imported = FastFlagConfiguration.importJson(content)
                 imported.forEach { flag ->
                     val errors = manager.upsert(flag)
                     require(errors.isEmpty()) { errors.joinToString("; ") }
                 }
                 refresh()
-                "Se importaron ${imported.size} FastFlags permitidas."
-            }.getOrElse { "No se pudo importar: ${it.message ?: "error desconocido"}" }
+                "Imported ${imported.size} allowlisted FastFlags."
+            }.getOrElse { "Could not import: ${it.message ?: "error desconocido"}" }
         }
     }
     val visibleFlags = manager.search(query)
@@ -347,14 +348,14 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
         modifier = modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        Text("EDITOR DE FFLAGS", color = CatAccent, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-        Text("Configura flags locales y consulta el catálogo permitido por Roblox.", color = Color.LightGray, style = MaterialTheme.typography.bodyMedium)
+        Text("FFLAGS EDITOR", color = CatAccent, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+        Text("Configure local flags and browse Roblox's published allowlist snapshot.", color = Color.LightGray, style = MaterialTheme.typography.bodyMedium)
 
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             FilterChip(
                 selected = !showAllowlist,
                 onClick = { showAllowlist = false; query = ""; validationError = "" },
-                label = { Text("Mis FFlags") }
+                label = { Text("My FFlags") }
             )
             FilterChip(
                 selected = showAllowlist,
@@ -368,11 +369,11 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
                 onClick = { exportLauncher.launch("ClientAppSettings.json") },
                 enabled = flags.isNotEmpty(),
                 modifier = Modifier.weight(1f)
-            ) { Text("Exportar JSON") }
+            ) { Text("Export JSON") }
             OutlinedButton(
                 onClick = { importLauncher.launch(arrayOf("application/json", "text/json", "text/plain")) },
                 modifier = Modifier.weight(1f)
-            ) { Text("Importar JSON") }
+            ) { Text("Import JSON") }
         }
         if (transferMessage.isNotBlank()) {
             Text(transferMessage, color = if (transferMessage.startsWith("No se pudo")) MaterialTheme.colorScheme.error else Color(0xFF86EFAC), style = MaterialTheme.typography.bodySmall)
@@ -383,22 +384,22 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
             onValueChange = { query = it },
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text(if (showAllowlist) "Buscar flag o categoría" else "Buscar por nombre o categoría") }
+            label = { Text(if (showAllowlist) "Search flags or categories" else "Search by name or category") }
         )
 
         if (showAllowlist) {
             Card(colors = CardDefaults.cardColors(containerColor = CatSurface)) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Text("ALLOWLIST OFICIAL DE ROBLOX", color = CatAccent, fontWeight = FontWeight.Bold)
-                    Text("${RobloxAllowlist.entries.size} flags incluidas en esta revisión.", color = Color.White)
+                    Text("ROBLOX ALLOWLIST SNAPSHOT", color = CatAccent, fontWeight = FontWeight.Bold)
+                    Text("${RobloxAllowlist.entries.size} flags included in this snapshot.", color = Color.White)
                     Text(RobloxAllowlist.STATUS, color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
-                    Text("Revisado: ${RobloxAllowlist.REVIEWED_ON}", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
-                    Text("Roblox publica los nombres permitidos, no valores recomendados. Configura cada valor bajo tu propio criterio.", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
+                    Text("Reviewed: ${RobloxAllowlist.REVIEWED_ON}", color = Color.LightGray, style = MaterialTheme.typography.labelSmall)
+                    Text("Roblox publishes allowed names, not recommended values. Choose values only after reviewing current official documentation.", color = Color.LightGray, style = MaterialTheme.typography.bodySmall)
                 }
             }
 
             if (visibleAllowedFlags.isEmpty()) {
-                Text("No se encontraron flags.", color = Color.LightGray)
+                Text("No flags found.", color = Color.LightGray)
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     visibleAllowedFlags.forEach { allowed ->
@@ -427,7 +428,7 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
                                     },
                                     modifier = Modifier.fillMaxWidth()
                                 ) {
-                                    Text("Configurar en Mis FFlags")
+                                    Text("Configurar en My FFlags")
                                 }
                             }
                         }
@@ -435,14 +436,14 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
                 }
             }
 
-            Text("Fuente oficial: Roblox Developer Forum", color = CatAccent, style = MaterialTheme.typography.labelSmall)
+            Text("Official source: Roblox Developer Forum", color = CatAccent, style = MaterialTheme.typography.labelSmall)
         } else {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
-                FilterChip(selected = !advanced, onClick = { advanced = false }, label = { Text("Sencillo") })
-                FilterChip(selected = advanced, onClick = { advanced = true }, label = { Text("Avanzado") })
+                FilterChip(selected = !advanced, onClick = { advanced = false }, label = { Text("Simple") })
+                FilterChip(selected = advanced, onClick = { advanced = true }, label = { Text("Advanced") })
                 Spacer(Modifier.weight(1f))
                 Text("${flags.size} flags", color = Color.LightGray, modifier = Modifier.align(Alignment.CenterVertically))
             }
@@ -454,12 +455,12 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
             if (flags.isEmpty()) {
                 Card(colors = CardDefaults.cardColors(containerColor = CatSurface)) {
                     Column(Modifier.fillMaxWidth().padding(20.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("Tu lista está vacía", color = Color.White, fontWeight = FontWeight.Bold)
-                        Text("Añade una FFlag o selecciona una del catálogo oficial de Roblox.", color = Color.LightGray)
+                        Text("Your list is empty", color = Color.White, fontWeight = FontWeight.Bold)
+                        Text("Add a FFlag or select one from Roblox's published allowlist snapshot.", color = Color.LightGray)
                     }
                 }
             } else if (visibleFlags.isEmpty()) {
-                Text("No se encontraron coincidencias.", color = Color.LightGray)
+                Text("No matches found.", color = Color.LightGray)
             } else {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     visibleFlags.forEach { flag ->
@@ -481,7 +482,7 @@ private fun FlagEditorScreen(modifier: Modifier = Modifier) {
             Button(
                 onClick = { editing = null; showEditor = true; validationError = "" },
                 modifier = Modifier.fillMaxWidth()
-            ) { Text("＋  Añadir FFlag") }
+            ) { Text("＋  Add FFlag") }
         }
     }
 
@@ -536,10 +537,10 @@ private fun FlagRow(
             if (!advanced && flag.type == FlagType.BOOLEAN) {
                 Switch(checked = flag.value.equals("true", ignoreCase = true), onCheckedChange = onBooleanChange)
             } else {
-                TextButton(onClick = onClick) { Text("Editar") }
+                TextButton(onClick = onClick) { Text("Edit") }
             }
             if (advanced) {
-                TextButton(onClick = onDelete) { Text("Quitar", color = Color(0xFFFF8A80)) }
+                TextButton(onClick = onDelete) { Text("Remove", color = Color(0xFFFF8A80)) }
             }
         }
     }
@@ -559,14 +560,14 @@ private fun FlagEditDialog(
 
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (initial == null) "Añadir FFlag" else "Configurar FFlag") },
+        title = { Text(if (initial == null) "Add FFlag" else "Configure FFlag") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedTextField(name, { name = it }, label = { Text("Nombre") }, singleLine = true)
-                OutlinedTextField(value, { value = it }, label = { Text("Valor") }, singleLine = true)
-                OutlinedTextField(category, { category = it }, label = { Text("Categoría") }, singleLine = true)
+                OutlinedTextField(name, { name = it }, label = { Text("Name") }, singleLine = true)
+                OutlinedTextField(value, { value = it }, label = { Text("Value") }, singleLine = true)
+                OutlinedTextField(category, { category = it }, label = { Text("Category") }, singleLine = true)
                 Box {
-                    OutlinedButton(onClick = { typeMenu = true }) { Text("Tipo: ${type.name}") }
+                    OutlinedButton(onClick = { typeMenu = true }) { Text("Type: ${type.name}") }
                     DropdownMenu(expanded = typeMenu, onDismissRequest = { typeMenu = false }) {
                         FlagType.values().forEach { option ->
                             DropdownMenuItem(
@@ -576,7 +577,7 @@ private fun FlagEditDialog(
                         }
                     }
                 }
-                Text("Introduce un valor válido. CatFlag no inventa valores recomendados.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
+                Text("Enter a valid value. CatFlag does not invent recommended values.", style = MaterialTheme.typography.bodySmall, color = Color.Gray)
             }
         },
         confirmButton = {
