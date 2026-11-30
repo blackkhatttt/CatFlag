@@ -2,6 +2,8 @@ package com.catflag.windows
 
 import com.catflag.shared.fflags.FastFlagConfiguration
 import com.catflag.shared.fflags.RobloxAllowlist
+import com.catflag.shared.games.GameCatalog
+import com.catflag.shared.games.GameModuleStatus
 import com.catflag.shared.models.FlagEntry
 import com.catflag.windows.fflags.WindowsFastFlagApplier
 import javafx.application.Application
@@ -38,7 +40,7 @@ class Main : Application() {
         subtitle.textFill = Color.LIGHTGRAY
 
         val menu = ListView<String>()
-        menu.items.addAll("Dashboard", "FFlags Manager", "Roblox Allowlist", "Profiles", "Performance", "Settings")
+        menu.items.addAll("Dashboard", "Game Library", "FFlags Manager", "Roblox Allowlist", "Profiles", "Performance", "Settings")
         menu.selectionModel.select(0)
 
         val heading = Label("Dashboard")
@@ -75,6 +77,10 @@ class Main : Application() {
                 "Roblox Allowlist" -> {
                     status.text = "Official Roblox local Fast Flag allowlist snapshot\nReviewed: ${RobloxAllowlist.REVIEWED_ON}\nEntries: ${RobloxAllowlist.entries.size}\n\n${RobloxAllowlist.STATUS}\nSource: ${RobloxAllowlist.SOURCE_URL}"
                     content.children.addAll(status, catalog, details)
+                }
+                "Game Library" -> {
+                    status.text = "Browse game modules and their verified capabilities. Planned modules are catalog entries, not active optimizers."
+                    content.children.addAll(status, buildGameLibrary())
                 }
                 "FFlags Manager" -> {
                     status.text = "Select only flags from the allowlist, enter values, then export or write the configuration to a ClientSettings folder you choose."
@@ -114,6 +120,46 @@ class Main : Application() {
         stage.show()
     }
 
+    private fun buildGameLibrary(): VBox {
+        val entries = VBox(12.0)
+        GameCatalog.modules.forEach { game ->
+            val name = Label(game.name)
+            name.style = "-fx-font-size: 17px; -fx-font-weight: bold; -fx-text-fill: white;"
+            val statusLabel = Label(game.status.label.uppercase())
+            statusLabel.textFill = if (game.status == GameModuleStatus.ACTIVE) Color.LIGHTGREEN else Color.GOLD
+            val category = Label(game.category)
+            category.textFill = Color.web("#38BDF8")
+            val description = Label(game.description)
+            description.textFill = Color.LIGHTGRAY
+            description.isWrapText = true
+            val platforms = Label("Platforms: ${game.platforms.joinToString { it.label }}")
+            platforms.textFill = Color.LIGHTGRAY
+            val available = Label(
+                if (game.availableCapabilities.isEmpty()) "Available now: None"
+                else "Available now: " + game.availableCapabilities.joinToString { it.label }
+            )
+            available.textFill = Color.LIGHTGREEN
+            val planned = Label(
+                if (game.plannedCapabilities.isEmpty()) "Planned capabilities: None"
+                else "Planned capabilities: " + game.plannedCapabilities.joinToString { it.label }
+            )
+            planned.textFill = Color.GOLD
+            listOf(description, platforms, available, planned).forEach { it.isWrapText = true }
+            val card = VBox(6.0, name, statusLabel, category, description, platforms, available, planned)
+            card.padding = Insets(14.0)
+            card.style = "-fx-background-color: #172338; -fx-background-radius: 10;"
+            entries.children.add(card)
+        }
+
+        val scroll = ScrollPane(entries)
+        scroll.isFitToWidth = true
+        scroll.prefViewportHeight = 520.0
+        scroll.style = "-fx-background: #0B1120; -fx-background-color: #0B1120;"
+        val note = Label("Game modules are built into CatFlag in this release. Downloadable third-party code modules are not supported.")
+        note.textFill = Color.GRAY
+        note.isWrapText = true
+        return VBox(12.0, note, scroll)
+    }
     private fun buildFlagEditor(stage: Stage): VBox {
         editorRows.clear()
         val list = VBox(8.0)
@@ -121,7 +167,7 @@ class Main : Application() {
             val check = CheckBox("${allowed.name}  •  ${allowed.category} (${allowed.type})")
             check.textFill = Color.WHITE
             val value = TextField()
-            value.promptText = "Valor (sin valor recomendado)"
+            value.promptText = "Value (no recommended value)"
             value.prefWidth = 190.0
             val row = HBox(10.0, check, value)
             row.padding = Insets(8.0)
@@ -135,31 +181,31 @@ class Main : Application() {
         scroll.prefViewportHeight = 430.0
         scroll.style = "-fx-background: #0B1120; -fx-background-color: #0B1120;"
 
-        val message = Label("No se ha aplicado ninguna configuración.")
+        val message = Label("No configuration has been applied.")
         message.textFill = Color.LIGHTGRAY
         message.isWrapText = true
 
-        val apply = Button("Aplicar directamente")
+        val apply = Button("Apply directly")
         apply.setOnAction {
             val selected = collectSelectedFlags()
             try {
                 val errors = FastFlagConfiguration.validate(selected)
                 require(errors.isEmpty()) { errors.joinToString("\n") }
                 val chooser = DirectoryChooser()
-                chooser.title = "Selecciona la carpeta ClientSettings de Roblox"
+                chooser.title = "Select Roblox's ClientSettings folder"
                 val directory = chooser.showDialog(stage) ?: return@setOnAction
                 val result = WindowsFastFlagApplier.apply(selected, directory.toPath())
                 message.text = buildString {
-                    append("Archivo escrito y verificado: ${result.target}")
-                    result.backup?.let { append("\nCopia de seguridad: $it") }
-                    append("\nFlags escritas: ${result.appliedFlags}. Reinicia Roblox para comprobar si las acepta.")
+                    append("File written and verified: ${result.target}")
+                    result.backup?.let { append("\nBackup: $it") }
+                    append("\nFlags written: ${result.appliedFlags}. Restart Roblox to check whether it accepts them.")
                 }
             } catch (error: Exception) {
-                message.text = "No se pudo aplicar: ${error.message ?: "error desconocido"}"
+                message.text = "Could not apply: ${error.message ?: "unknown error"}"
             }
         }
 
-        val export = Button("Exportar JSON")
+        val export = Button("Export JSON")
         export.setOnAction {
             try {
                 val selected = collectSelectedFlags()
@@ -170,30 +216,30 @@ class Main : Application() {
                 chooser.extensionFilters.add(FileChooser.ExtensionFilter("JSON", "*.json"))
                 val file = chooser.showSaveDialog(stage) ?: return@setOnAction
                 Files.writeString(file.toPath(), json)
-                message.text = "JSON exportado: ${file.absolutePath}"
+                message.text = "JSON exported: ${file.absolutePath}"
             } catch (error: Exception) {
-                message.text = "No se pudo exportar: ${error.message ?: "error desconocido"}"
+                message.text = "Could not export: ${error.message ?: "unknown error"}"
             }
         }
 
-        val restore = Button("Restaurar backup")
+        val restore = Button("Restore backup")
         restore.setOnAction {
             val backupChooser = FileChooser()
-            backupChooser.title = "Selecciona una copia de seguridad de CatFlag"
+            backupChooser.title = "Select a CatFlag backup"
             backupChooser.extensionFilters.add(FileChooser.ExtensionFilter("Backup JSON", "*.json.backup-*"))
             val backup = backupChooser.showOpenDialog(stage) ?: return@setOnAction
             val directoryChooser = DirectoryChooser()
-            directoryChooser.title = "Selecciona la carpeta ClientSettings de Roblox"
+            directoryChooser.title = "Select Roblox's ClientSettings folder"
             val directory = directoryChooser.showDialog(stage) ?: return@setOnAction
             try {
                 val restored = WindowsFastFlagApplier.restore(backup.toPath(), directory.toPath())
-                message.text = "Copia restaurada y verificada: $restored"
+                message.text = "Backup restored and verified: $restored"
             } catch (error: Exception) {
-                message.text = "No se pudo restaurar: ${error.message ?: "error desconocido"}"
+                message.text = "Could not restore: ${error.message ?: "unknown error"}"
             }
         }
 
-        val import = Button("Importar JSON")
+        val import = Button("Import JSON")
         import.setOnAction {
             val chooser = FileChooser()
             chooser.title = "Importar ClientAppSettings.json"
@@ -211,9 +257,9 @@ class Main : Application() {
                         row.value.text = flag.value
                     }
                 }
-                message.text = "Se importaron ${imported.size} FastFlags permitidas."
+                message.text = "Imported ${imported.size} allowlisted FastFlags."
             } catch (error: Exception) {
-                message.text = "No se pudo importar: ${error.message ?: "error desconocido"}"
+                message.text = "Could not import: ${error.message ?: "unknown error"}"
             }
         }
 
